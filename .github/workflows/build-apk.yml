@@ -24,16 +24,24 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Detect Gradle project directory
+      - name: Detect or extract Gradle project
         id: gradle_dir
         run: |
           FOUND=$(find . -not -path '*/.git/*' \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)
+          if [ -z "$FOUND" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -not -path '*/.git/*' -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Extracting $ZIP_FILE..."
+              unzip -q -o "$ZIP_FILE"
+              FOUND=$(find . -not -path '*/.git/*' \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)
+            fi
+          fi
           if [ -n "$FOUND" ]; then
             DIR=$(dirname "$FOUND")
             echo "Found Gradle root: $DIR"
             echo "dir=$DIR" >> "$GITHUB_OUTPUT"
           else
-            echo "Khong tim thay settings.gradle* trong repo! Cac tep hien co:"
+            echo "Khong tim thay settings.gradle*! Cac tep hien co:"
             find . -maxdepth 3 -not -path '*/.git/*'
             exit 1
           fi
