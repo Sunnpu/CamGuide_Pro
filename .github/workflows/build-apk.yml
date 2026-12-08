@@ -27,13 +27,15 @@ jobs:
       - name: Detect Gradle project directory
         id: gradle_dir
         run: |
-          if [ -f "settings.gradle.kts" ] || [ -f "settings.gradle" ]; then
-            echo "dir=." >> "$GITHUB_OUTPUT"
-          elif [ -f "camguide/settings.gradle.kts" ] || [ -f "camguide/settings.gradle" ]; then
-            echo "dir=camguide" >> "$GITHUB_OUTPUT"
+          FOUND=$(find . -not -path '*/.git/*' \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)
+          if [ -n "$FOUND" ]; then
+            DIR=$(dirname "$FOUND")
+            echo "Found Gradle root: $DIR"
+            echo "dir=$DIR" >> "$GITHUB_OUTPUT"
           else
-            FOUND=$(find . -maxdepth 3 -name "settings.gradle*" | head -n 1)
-            [ -n "$FOUND" ] && echo "dir=$(dirname "$FOUND")" >> "$GITHUB_OUTPUT" || { echo "Khong tim thay settings.gradle*"; exit 1; }
+            echo "Khong tim thay settings.gradle* trong repo! Cac tep hien co:"
+            find . -maxdepth 3 -not -path '*/.git/*'
+            exit 1
           fi
 
       - name: Run Unit Tests
